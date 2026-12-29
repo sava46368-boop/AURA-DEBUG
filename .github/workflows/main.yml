@@ -20,29 +20,25 @@ jobs:
           distribution: temurin
           java-version: '21'
 
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.12'
+
       - name: Extract source
         run: |
           mkdir source
           unzip -q AURA-DEBUG-1.0.3-source.zip -d source
 
-      - name: Find Gradle project
-        run: |
-          FILE=$(find source -name gradlew -type f | head -n 1)
-          if [ -z "$FILE" ]; then
-            echo "Gradle wrapper not found"
-            exit 1
-          fi
-          echo "PROJECT_DIR=$(dirname "$FILE")" >> $GITHUB_ENV
-          chmod +x "$FILE"
-
       - name: Build mod
-        run: |
-          cd "$PROJECT_DIR"
-          ./gradlew build
+        run: gradle -p source --no-daemon clean build
 
       - name: Upload JAR
         uses: actions/upload-artifact@v4
         with:
           name: AURA-DEBUG-JAR
-          path: source/**/build/libs/*.jar
+          path: source/build/libs/*.jar
+          if-no-files-found: error
+
+
 
