@@ -1,3 +1,4 @@
+
 name: Build AURA DEBUG
 
 on:
@@ -10,32 +11,38 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Download source
+      - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Setup Java 21
+      - name: Setup Java
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '21'
 
-      - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: '8.10.2'
+      - name: Extract source
+        run: |
+          mkdir source
+          unzip -q AURA-DEBUG-1.0.3-source.zip -d source
+
+      - name: Find Gradle project
+        run: |
+          FILE=$(find source -name gradlew -type f | head -n 1)
+          if [ -z "$FILE" ]; then
+            echo "Gradle wrapper not found"
+            exit 1
+          fi
+          echo "PROJECT_DIR=$(dirname "$FILE")" >> $GITHUB_ENV
+          chmod +x "$FILE"
 
       - name: Build mod
         run: |
-          if [ -f ./gradlew ]; then
-            chmod +x ./gradlew
-            ./gradlew build
-          else
-            gradle build
-          fi
+          cd "$PROJECT_DIR"
+          ./gradlew build
 
       - name: Upload JAR
         uses: actions/upload-artifact@v4
         with:
-          name: AURA-DEBUG-1.0.3
-          path: build/libs/*.jar
-          if-no-files-found: error
+          name: AURA-DEBUG-JAR
+          path: source/**/build/libs/*.jar
+
